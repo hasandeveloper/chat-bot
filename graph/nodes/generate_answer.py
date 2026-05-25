@@ -12,7 +12,9 @@ logger = logging.getLogger(__name__)
 
 @lru_cache
 def _get_chat():
-    return get_llm(temperature=0, max_tokens=512)
+    # streaming=True so astream_events captures per-token chunks for /api/chat/stream.
+    # Regular .invoke() calls are unaffected — they still return a full response.
+    return get_llm(temperature=0, max_tokens=512, streaming=True)
 
 
 def _response_language(question: str) -> str:
