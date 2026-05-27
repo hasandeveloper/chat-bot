@@ -1,13 +1,23 @@
 
-# 🤖 AI Chatbot Backend Service (LangChain + LangGraph + RAG + FastAPI)
+<div align="center">
 
-![Python](https://img.shields.io/badge/Python-3.10-blue)
-![FastAPI](https://img.shields.io/badge/FastAPI-Backend-green)
-![LangChain](https://img.shields.io/badge/LangChain-LLM%20Orchestration-orange)
-![ChromaDB](https://img.shields.io/badge/VectorDB-Chroma-purple)
-![LLM](https://img.shields.io/badge/LLM-OpenAI%20%7C%20Anthropic%20%7C%20Groq-black)
+# AI Chatbot Backend Service
 
-## 📋 Table of Contents
+### Production-grade RAG chatbot with LangGraph orchestration, incremental ingestion, and hallucination prevention
+
+[![Python](https://img.shields.io/badge/Python-3.10-blue?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![LangChain](https://img.shields.io/badge/LangChain-LLM%20Orchestration-orange)](https://langchain.com/)
+[![ChromaDB](https://img.shields.io/badge/VectorDB-ChromaDB-purple)](https://www.trychroma.com/)
+[![LLM](https://img.shields.io/badge/LLM-OpenAI%20%7C%20Anthropic%20%7C%20Groq-black)](https://openai.com/)
+[![Redis](https://img.shields.io/badge/Cache-Redis-DC382D?logo=redis&logoColor=white)](https://redis.io/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+
+</div>
+
+---
+
+## Table of Contents
 
 - [Project Overview](#-project-overview)
 - [Why This Project](#-why-this-project)
@@ -15,9 +25,9 @@
 - [How It Works](#-how-it-works)
 - [Project Structure](#️-project-structure)
 - [Setup Instructions](#️-setup-instructions)
-- [Document Ingestion](#-6-document-ingestion-s3--chromadb)
-- [Chat API](#-7-chat-api)
-- [Health Check](#️-8-health-check)
+- [Document Ingestion](#-document-ingestion-s3--chromadb)
+- [Chat API](#-chat-api)
+- [Health Check](#️-health-check)
 - [Core System Design](#-core-system-design)
 - [Key Features](#-key-features)
 - [TODO](#-todo-roadmap)
@@ -25,73 +35,94 @@
 
 ---
 
-## 📌 Project Overview
+## Project Overview
 
-This project is a **production-style AI chatbot backend** built using:
+A **production-style AI chatbot backend** built with:
 
-* 🧠 LangGraph for conversation orchestration
-* 🔍 RAG pipeline using ChromaDB
-* 💬 Multi-LLM support (OpenAI, Anthropic, Groq)
-* ⚡ FastAPI for backend APIs
-* 🧠 Redis for memory storage
+| Component | Technology |
+|-----------|-----------|
+| Conversation orchestration | LangGraph |
+| Vector search + RAG | ChromaDB |
+| LLM providers | OpenAI, Anthropic, Groq |
+| API layer | FastAPI |
+| Memory store | Redis |
 
-It supports:
+**Capabilities:**
+- Conversational memory (short-term + long-term summarization)
+- Document-based Q&A via RAG
+- Hallucination prevention — strict knowledge-base-only answers
+- Multilingual responses (Arabic / English)
+- Incremental document ingestion (only re-embeds changed chunks)
 
-* Conversational memory
-* Document-based Q&A (RAG)
-* Strict knowledge-base-only responses — the bot refuses to answer outside ingested documents
-* Multilingual responses (Arabic / English)
-* Scalable backend design
+---
 
-## 🎯 Why This Project
+## Why This Project
 
-Most chatbot APIs are stateless and cannot maintain long-term context.
+Most chatbot APIs are stateless and can't maintain long-term context. This project solves that by combining:
 
-This project solves that by combining:
-- Stateful memory (Redis)
-- Long-term summarization
-- RAG-based knowledge retrieval
-- LangGraph orchestration
+- **Stateful memory** — Redis stores full history + rolling summary
+- **Long-term summarization** — conversation compresses automatically
+- **RAG retrieval** — answers grounded in ingested documents
+- **LangGraph orchestration** — deterministic, auditable pipeline
 
-Making it suitable for real-world SaaS integrations.
+Making it suitable for real-world SaaS and support-bot integrations.
 
-## 🧠 Architecture
+---
+
+## Architecture
+
+<div align="center">
 
 ```
-User Query
-   ↓
-FastAPI (/api/chat)
-   ↓
-LangGraph Orchestrator
-   ├── Load Memory (Redis)
-   ├── Retrieve Context (ChromaDB)
-   ├── Generate Answer (LLM)
-   ├── Summarize Conversation
-   └── Store Memory (Redis)
-   ↓
-Response to User
+┌─────────────────────────────────────────────────────┐
+│                   User Query                        │
+└────────────────────────┬────────────────────────────┘
+                         │
+                         ▼
+              FastAPI  POST /api/chat
+                         │
+                         ▼
+          ┌──────────────────────────────┐
+          │     LangGraph Orchestrator   │
+          │                              │
+          │  1. load_memory   (Redis)    │
+          │  2. retrieve_context (Chroma)│
+          │  3. generate_answer  (LLM)   │
+          │  4. summarize                │
+          │  5. store_memory  (Redis)    │
+          └──────────────────────────────┘
+                         │
+                         ▼
+                  Response to User
 ```
 
-## 🧠 How It Works
+</div>
 
-1. User sends a question
-2. System loads conversation history from Redis
-3. Relevant documents are retrieved from ChromaDB (RAG)
-4. LangGraph orchestrates the flow:
-   - memory → retrieval → reasoning → response
-5. LLM generates a final contextual answer
-6. Conversation is updated + summarized for future use
+---
 
-## 🗂️ Project Structure
+## How It Works
+
+1. User sends a question via `POST /api/chat`
+2. LangGraph loads conversation history from Redis
+3. ChromaDB retrieves relevant document chunks (RAG)
+4. A score gate filters out off-topic questions before the LLM is called
+5. MMR selects the 3 most relevant, diverse chunks
+6. LLM generates a final grounded answer
+7. Conversation history is updated and summarized for future turns
+
+---
+
+## Project Structure
 
 ```
 chat-bot/
-├── controllers/          # Route handler logic (chat, ingest endpoints)
-├── middlewares/          # Rate limiting middleware
+├── controllers/          # Route handlers (chat, ingest endpoints)
+├── middlewares/          # Rate limiting, logging setup
 ├── db/                   # Redis and ChromaDB clients
 ├── graph/
 │   ├── builder.py        # LangGraph pipeline definition
-│   └── nodes/            # Individual graph nodes (load_memory, retrieve_context, generate_answer, summarize, store_memory)
+│   └── nodes/            # load_memory · retrieve_context · generate_answer
+│                         # summarize · store_memory
 ├── ingest/               # Incremental document ingestion pipeline
 ├── prompts/
 │   ├── answer.py         # Answer generation prompt
@@ -102,30 +133,33 @@ chat-bot/
 ├── tests/                # Pytest test suite (ingest pipeline)
 ├── main.py               # App entrypoint
 ├── config.py             # Settings (pydantic-settings)
-├── pytest.ini            # Test configuration
 ├── requirements.txt
 ├── requirements-dev.txt  # Test dependencies (pytest, fakeredis, responses, fpdf2)
 └── docker-compose.yml
 ```
 
-## ⚙️ Setup Instructions
+---
 
-## 🧩 1. Install Miniconda
+## Setup Instructions
+
+### 1. Install Miniconda
 
 ```bash
-Visit:- https://www.anaconda.com/docs/getting-started/miniconda/install/mac-cli-install
+# macOS
 bash ~/Downloads/Miniconda3-*.sh
 source ~/miniconda3/bin/activate
 ```
 
-## 🐍 2. Create Environment
+> Full guide: https://www.anaconda.com/docs/getting-started/miniconda/install/mac-cli-install
+
+### 2. Create Environment
 
 ```bash
 conda create -n chat-bot python=3.10
 conda activate chat-bot
 ```
 
-## 📦 3. Clone and Install Dependencies
+### 3. Clone and Install Dependencies
 
 ```bash
 git clone https://github.com/hasandeveloper/chat-bot.git
@@ -133,9 +167,7 @@ cd chat-bot
 pip install -r requirements.txt
 ```
 
-## ⚠️ 4. Configure Environment Variables
-
-Copy the example file and fill in your values:
+### 4. Configure Environment Variables
 
 ```bash
 cp .env.example .env
@@ -144,49 +176,47 @@ cp .env.example .env
 Key variables:
 
 ```env
-👉 Get your key from: https://platform.openai.com/account/api-keys
-OPENAI_API_KEY=your_openai_key_here
-
-LLM_PROVIDER=openai          # openai | anthropic | groq
+# LLM
+OPENAI_API_KEY=your_openai_key_here     # https://platform.openai.com/account/api-keys
+LLM_PROVIDER=openai                     # openai | anthropic | groq
 LLM_MODEL=gpt-4o-mini
 
+# Redis
 REDIS_HOST=localhost
 REDIS_PORT=6379
+
+# Retrieval
+RETRIEVAL_SCORE_THRESHOLD=0.3           # raise to 0.7 for stricter grounding
 ```
 
 See [.env.example](.env.example) for the full list of options.
 
-> **LangSmith (optional):** Tracing is disabled by default (`LANGSMITH_TRACING=false`). To enable it, set `LANGSMITH_TRACING=true` and provide a valid `LANGSMITH_API_KEY` from [smith.langchain.com](https://smith.langchain.com).
+> **LangSmith (optional):** Tracing is disabled by default (`LANGSMITH_TRACING=false`). Set `LANGSMITH_TRACING=true` and add a `LANGSMITH_API_KEY` from [smith.langchain.com](https://smith.langchain.com) to enable it.
 
-## 🚀 5. Run Server
+### 5. Run the Server
 
 ```bash
 uvicorn main:app --reload
 ```
 
-📍 Server:
+Server runs at `http://127.0.0.1:8000`
 
-```
-http://127.0.0.1:8000
-```
-
-Or run with Docker (includes Redis):
+**Or run with Docker (includes Redis):**
 
 ```bash
 docker-compose up --build
 ```
 
-## 📥 6. Document Ingestion (S3 → ChromaDB)
+---
+
+## Document Ingestion (S3 → ChromaDB)
 
 ### Ingest a document
 
 ```bash
 curl -X POST "http://127.0.0.1:8000/api/ingest" \
   -H "Content-Type: application/json" \
-  -d '{
-    "file_name": "terms_conditions",
-    "s3_url": "https://your-s3-url.pdf"
-  }'
+  -d '{"file_name": "terms_conditions", "s3_url": "https://your-s3-url.pdf"}'
 ```
 
 ### Check ingest status
@@ -201,50 +231,66 @@ curl http://127.0.0.1:8000/api/ingest/status/terms_conditions
 curl http://127.0.0.1:8000/api/ingest/docs
 ```
 
-## 💬 7. Chat API
+### Delete a document
 
-### Endpoint
-
-```
-POST /api/chat
+```bash
+curl -X DELETE http://127.0.0.1:8000/api/ingest/terms_conditions
 ```
 
-### Request
+---
 
-```json
-{
-  "q": "what are the return policies?"
-}
-```
+## Chat API
 
-### Example
+**Endpoint:** `POST /api/chat`
 
 ```bash
 curl -X POST "http://127.0.0.1:8000/api/chat" \
   -H "Content-Type: application/json" \
   -H "X-User-ID: user_123" \
-  -d '{"q":"what is return policy?"}'
+  -d '{"q": "what is the return policy?"}'
+```
+
+**Response:**
+
+```json
+{
+  "status": "success",
+  "data": "Our return policy allows returns within 30 days...",
+  "sources": ["terms_conditions.pdf"]
+}
 ```
 
 > `X-User-ID` identifies the user session — memory is stored and loaded per user. Defaults to `anonymous` if omitted.
 
-## 🏥 8. Health Check
+---
+
+## Health Check
 
 ```bash
 curl http://127.0.0.1:8000/health
 ```
 
-## 🧠 Core System Design
+---
 
-### 🔹 Memory System
-Redis stores:
-- Full conversation history
-- Running conversation summary (for long-term context)
-- TTL-based expiry (configurable via `REDIS_TTL_SECONDS`)
+## Core System Design
 
-### 🔹 RAG System — Incremental Ingestion + MMR Retrieval
+### Memory System
+
+Redis stores per-user:
+
+| Key | Content |
+|-----|---------|
+| Full conversation history | Last N messages |
+| Rolling summary | Compressed long-term context |
+| TTL | Configurable via `REDIS_TTL_SECONDS` |
+
+---
+
+### RAG System — Incremental Ingestion + MMR Retrieval
 
 #### Ingestion Flow
+
+<div align="center">
 
 ```
 POST /api/ingest  { file_name, s3_url }
@@ -318,18 +364,24 @@ POST /api/ingest  { file_name, s3_url }
          { status: "done", added, removed, total }
 ```
 
+</div>
+
 **Redis keys used by the ingest pipeline:**
 
 | Key | Type | Purpose |
 |-----|------|---------|
-| `ingest_status:{doc_id}` | Hash | Status, file hash, version, chunk counts per document |
+| `ingest_status:{doc_id}` | Hash | Status, file hash, version, chunk counts |
 | `doc_chunks:{doc_id}` | Set | MD5 hash of every chunk in the current version |
 | `ingest:doc_ids` | Set | Global list of all ingested doc IDs |
-| `ingest:content_hashes` | Hash | Maps `file_hash → doc_id` — catches same PDF under a different filename |
+| `ingest:content_hashes` | Hash | Maps `file_hash → doc_id` — catches duplicate PDFs under different names |
+
+---
 
 #### Retrieval — Score Gate + MMR (Hallucination Prevention)
 
 Retrieval runs in two steps to prevent the LLM from hallucinating against weak or unrelated matches:
+
+<div align="center">
 
 ```
 User question
@@ -338,9 +390,8 @@ User question
 Step 1 — Relevance gate
 similarity_search k=1  →  score < 0.3 ?
       │                         │
-      │                         └──► docs = ""  →  "I don't have information
-      │                                             about that in our knowledge
-      │                                             base. Please contact support."
+      │                         └──► "I don't have information about
+      │                               that in our knowledge base."
       │ score ≥ 0.3
       │ (question is on-topic)
       ▼
@@ -351,57 +402,77 @@ max_marginal_relevance_search k=3, fetch_k=10
 3 diverse, relevant chunks → LLM → grounded answer
 ```
 
-**Step 1 — Score gate:** fetches the single closest chunk and checks its cosine similarity score. If even the best match is below `0.3` the question is off-topic and the LLM is never called with guesswork context.
+</div>
 
-**Step 2 — MMR:** only runs when step 1 passes. Fetches 10 candidates and picks the 3 that are both relevant AND diverse — avoiding 3 near-identical paragraphs being sent to the LLM.
+**Step 1 — Score gate:** fetches the single closest chunk and checks its cosine similarity. If the best match is below `0.3`, the question is off-topic and the LLM is never called.
 
-**ChromaDB is configured with cosine distance** (`hnsw:space: cosine`) — the correct metric for text embeddings. Without this, scores are L2-based and can go negative, making the threshold meaningless.
+**Step 2 — MMR:** fetches 10 candidates and selects the 3 that are both relevant and diverse — avoiding near-duplicate paragraphs being sent to the LLM.
+
+**ChromaDB is configured with cosine distance** (`hnsw:space: cosine`). Without this, scores are L2-based and can go negative, making the threshold meaningless.
 
 > Threshold is configurable via `RETRIEVAL_SCORE_THRESHOLD` in `.env` (default `0.3`). Raise to `0.7` for stricter grounding, lower to `0.2` if too many valid questions are being rejected.
 
-### 🔹 LLM Layer
-Configurable via environment variables:
-- Uses conversation summary (long-term memory)
-- Uses recent messages (short-term memory)
-- Uses retrieved context (RAG)
-- Generates final response in the user's language (Arabic / English)
+---
 
-## 🧠 Key Features
+### LLM Layer
 
-* ✅ Conversational memory (short + long-term via Redis)
-* ✅ RAG retrieval with cosine score gate (threshold 0.3) + MMR diversity ranking
-* ✅ Hallucination prevention — off-topic questions blocked before LLM is called
-* ✅ Citations — every answer includes which source documents were used
-* ✅ Conversational follow-ups — context-aware replies when no document match exists
-* ✅ Incremental ingestion — only re-embeds changed chunks, not the whole document
-* ✅ Ingestion safeguards — duplicate submission protection, file size limits, failed status saved to Redis, status polling endpoint
-* ✅ Global duplicate detection — same PDF under different names caught via content hash
-* ✅ Rate limiting — 60 requests/minute per IP (Redis-backed, returns 429 on breach)
-* ✅ Multi-LLM provider support (OpenAI, Anthropic, Groq)
-* ✅ Multilingual responses (Arabic / English auto-detected)
-* ✅ LangGraph workflow orchestration
-* ✅ Strict knowledge-base-only responses — refuses to answer outside ingested documents
-* ✅ FastAPI production API layer
-* ✅ Dockerized with Docker Compose (Redis with AOF persistence via named volume)
-* ✅ Structured logging to console + rotating file (logs/app.log, 10 MB cap)
+Configurable via environment variables. Each response uses:
 
-## 🧩 TODO (Roadmap)
-* [ ] Guardrails
-* [ ] Evaluation (RAGAS)
+- **Long-term memory** — rolling conversation summary from Redis
+- **Short-term memory** — recent message history
+- **RAG context** — retrieved document chunks
+- **Language detection** — auto-responds in Arabic or English
 
-## ⚡ Tech Stack
+---
 
-* **Backend:** FastAPI
-* **LLM:** OpenAI / Anthropic / Groq
-* **Orchestration:** LangGraph
-* **Framework:** LangChain
-* **Vector DB:** ChromaDB
-* **Cache / Memory:** Redis
-* **Runtime:** Python 3.10
-* **Container:** Docker + Docker Compose
+## Key Features
 
-## 📌 Summary
+| Feature | Status |
+|---------|--------|
+| Conversational memory (short + long-term via Redis) | ✅ |
+| RAG retrieval with cosine score gate + MMR diversity ranking | ✅ |
+| Hallucination prevention — off-topic questions blocked before LLM | ✅ |
+| Citations — every answer includes source documents | ✅ |
+| Conversational follow-ups — context-aware when no docs match | ✅ |
+| Incremental ingestion — only re-embeds changed chunks | ✅ |
+| Ingestion safeguards — dedup, size limits, status polling | ✅ |
+| Global duplicate detection — same PDF under different names | ✅ |
+| Rate limiting — 60 req/min per IP, Redis-backed, 429 on breach | ✅ |
+| Multi-LLM support (OpenAI, Anthropic, Groq) | ✅ |
+| Multilingual responses (Arabic / English auto-detected) | ✅ |
+| LangGraph workflow orchestration | ✅ |
+| FastAPI production API layer | ✅ |
+| Dockerized with Docker Compose (Redis AOF + named volume) | ✅ |
+| Structured logging — console + rotating file (logs/app.log, 10 MB) | ✅ |
 
-This project demonstrates a **real-world production architecture for AI chatbots** combining:
+---
 
-> RAG + Memory + LLM + Backend Engineering
+## TODO (Roadmap)
+
+- [ ] Guardrails
+- [ ] Evaluation (RAGAS)
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| Backend | FastAPI |
+| LLM | OpenAI / Anthropic / Groq |
+| Orchestration | LangGraph |
+| Framework | LangChain |
+| Vector DB | ChromaDB |
+| Cache / Memory | Redis |
+| Runtime | Python 3.10 |
+| Container | Docker + Docker Compose |
+
+---
+
+<div align="center">
+
+**Built to demonstrate production-grade AI backend engineering**
+
+> RAG · Memory · Hallucination Prevention · LLM Orchestration
+
+</div>
