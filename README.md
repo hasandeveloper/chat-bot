@@ -3,7 +3,29 @@
 
 # AI Chatbot Backend Service
 
+<<<<<<< Updated upstream
 ### Production-grade RAG chatbot with LangGraph orchestration, incremental ingestion, and hallucination prevention
+=======
+## 📋 Table of Contents
+
+- [Project Overview](#-project-overview)
+- [Why This Project](#-why-this-project)
+- [Architecture](#-architecture)
+- [How It Works](#-how-it-works)
+- [Project Structure](#-project-structure)
+- [Setup Instructions](#-setup-instructions)
+- [Document Ingestion](#-6-document-ingestion-s3--chromadb)
+- [Chat API](#-7-chat-api)
+- [Health Check](#-8-health-check)
+- [Core System Design](#-core-system-design)
+- [Key Features](#-key-features)
+- [TODO](#-todo-roadmap)
+- [Tech Stack](#-tech-stack)
+
+---
+
+## 📌 Project Overview
+>>>>>>> Stashed changes
 
 [![Python](https://img.shields.io/badge/Python-3.10-blue?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
