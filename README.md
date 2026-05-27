@@ -19,19 +19,19 @@
 
 ## Table of Contents
 
-- [Project Overview](#-project-overview)
-- [Why This Project](#-why-this-project)
-- [Architecture](#-architecture)
-- [How It Works](#-how-it-works)
-- [Project Structure](#️-project-structure)
-- [Setup Instructions](#️-setup-instructions)
-- [Document Ingestion](#-document-ingestion-s3--chromadb)
-- [Chat API](#-chat-api)
-- [Health Check](#️-health-check)
-- [Core System Design](#-core-system-design)
-- [Key Features](#-key-features)
-- [TODO](#-todo-roadmap)
-- [Tech Stack](#-tech-stack)
+- [Project Overview](#project-overview)
+- [Why This Project](#why-this-project)
+- [Architecture](#architecture)
+- [How It Works](#how-it-works)
+- [Project Structure](#project-structure)
+- [Setup Instructions](#setup-instructions)
+- [Document Ingestion](#document-ingestion-s3--chromadb)
+- [Chat API](#chat-api)
+- [Health Check](#health-check)
+- [Core System Design](#core-system-design)
+- [Key Features](#key-features)
+- [TODO](#todo-roadmap)
+- [Tech Stack](#tech-stack)
 
 ---
 
