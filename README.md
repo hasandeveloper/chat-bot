@@ -120,7 +120,16 @@ chat-bot/
 ├── schemas/
 │   ├── chat.py           # ChatRequest schema
 │   └── ingest.py         # IngestRequest schema
-├── tests/                # Pytest test suite (ingest pipeline)
+├── tests/
+│   ├── conftest.py                      # Shared fixtures (fakeredis, FakeEmbeddings, app_client)
+│   ├── controllers/
+│   │   ├── chat_controller_test.py      # 16 tests — chat API
+│   │   └── ingest_controller_test.py    # 7 tests — ingest endpoints
+│   └── ingest/
+│       └── policies_test.py             # 16 tests — ingestion pipeline logic
+├── .github/
+│   └── workflows/
+│       └── ci.yml                       # CI pipeline (unit tests on every PR/push)
 ├── main.py               # App entrypoint
 ├── config.py             # Settings (pydantic-settings)
 ├── pytest.ini            # Test configuration
@@ -419,6 +428,23 @@ Configurable via environment variables:
 * ✅ FastAPI production API layer
 * ✅ Dockerized with Docker Compose (Redis with AOF persistence via named volume)
 * ✅ Structured logging to console + rotating file (logs/app.log, 10 MB cap)
+* ✅ CI pipeline — unit tests run automatically on every PR and push to main
+
+## 🧪 Testing
+
+unit tests across three files — no server, no API key, no external services needed:
+
+```bash
+pytest tests/controllers/ tests/ingest/ -v
+```
+
+| File | Tests | What it covers |
+|------|-------|----------------|
+| `tests/controllers/chat_controller_test.py` | Chat API, memory isolation, rate limiting, validation |
+| `tests/controllers/ingest_controller_test.py` | Status, list docs, delete endpoints |
+| `tests/ingest/policies_test.py` | Ingest pipeline: chunking, dedup, diff, error handling |
+
+Tests use `fakeredis` (in-memory Redis), `FakeEmbeddings` (no OpenAI calls), and a temp ChromaDB — fully isolated, fast (~1s).
 
 ## 🧩 TODO (Roadmap)
 
@@ -467,17 +493,12 @@ Contributions are welcome! Here's how to get started:
 
 4. **Run the tests** before making changes:
    ```bash
-   pytest                     # local
-   docker-compose exec api pytest   # Docker
+   pytest tests/controllers/ tests/ingest/ -v          # local
+   docker-compose exec api pytest tests/controllers/ tests/ingest/ -v   # Docker
    ```
 5. **Make your changes**, then run tests again to confirm nothing broke
 6. **Open a Pull Request** with a clear description of what you changed and why
 
-**Good first contributions:**
-- Add support for a new LLM provider in `utils/llm_adapter.py`
-- Add a new document loader (e.g. DOCX, TXT) in `ingest/`
-- Improve test coverage in `tests/`
-- Add Guardrails or RAGAS evaluation (see TODO)
 
 **Project layout to get oriented:**
 - `graph/nodes/` — each file is one step in the LangGraph pipeline

@@ -8,7 +8,7 @@ Fixtures defined here are available to every test file without importing them.
 import pytest
 import fakeredis
 from fpdf import FPDF
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from langchain_chroma import Chroma
 
 
@@ -196,3 +196,48 @@ def ingest_env(fake_redis, vectorstore):
     with patch("ingest.policies.redis", fake_redis), \
          patch("ingest.policies.get_vectorstore", return_value=vectorstore):
         yield fake_redis, vectorstore
+
+
+# ── Chat API fixtures ─────────────────────────────────────────────────────────
+
+@pytest.fixture
+def mock_vs():
+    """MagicMock vectorstore with safe empty defaults."""
+    vs = MagicMock()
+    vs.similarity_search_with_relevance_scores.return_value = []
+    vs.max_marginal_relevance_search.return_value = []
+    vs._collection.get.return_value = {"ids": [], "metadatas": []}
+    return vs
+
+
+@pytest.fixture
+def mock_llm():
+    """MagicMock LLM whose invoke() returns a generic answer."""
+    llm = MagicMock()
+    llm.invoke.return_value = MagicMock(content="Test answer.")
+    return llm
+
+
+@pytest.fixture
+def app_client(fake_redis, mock_vs, mock_llm):
+    """
+    TestClient with all external I/O replaced:
+      - Redis (memory nodes + ingest controller + rate limiter + lifespan)
+      - ChromaDB vectorstore (retrieval node + ingest controller + lifespan)
+      - LLM _get_chat() (generate_answer + summarize nodes)
+    """
+    with patch("graph.nodes.load_memory.redis", fake_redis), \
+         patch("graph.nodes.store_memory.redis", fake_redis), \
+         patch("graph.nodes.retrieve_context.get_vectorstore", return_value=mock_vs), \
+         patch("graph.nodes.generate_answer._get_chat", return_value=mock_llm), \
+         patch("graph.nodes.summarize._get_chat", return_value=mock_llm), \
+         patch("middlewares.rate_limiter.get_redis", return_value=fake_redis), \
+         patch("controllers.ingest_controller.redis", fake_redis), \
+         patch("controllers.ingest_controller.get_vectorstore", return_value=mock_vs), \
+         patch("main.get_redis", return_value=fake_redis), \
+         patch("main.get_vectorstore", return_value=mock_vs):
+
+        from main import app
+        from fastapi.testclient import TestClient
+        with TestClient(app) as client:
+            yield client
