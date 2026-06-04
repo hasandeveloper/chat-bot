@@ -463,52 +463,6 @@ Tests use `fakeredis` (in-memory Redis), `FakeEmbeddings` (no OpenAI calls), and
 * **Runtime:** Python 3.10
 * **Container:** Docker + Docker Compose
 
-## 🤝 Contributing
-
-Contributions are welcome! Here's how to get started:
-
-1. **Fork** the repository and clone your fork
-2. **Create a branch** for your feature or fix:
-   ```bash
-   git checkout -b feature/your-feature-name
-   ```
-3. **Set up the dev environment** — pick one:
-
-   **Option A — Local (Conda)**
-   ```bash
-   conda create -n chat-bot python=3.10
-   conda activate chat-bot
-   pip install -r requirements.txt
-   pip install -r requirements-dev.txt
-   ```
-
-   **Option B — Docker**
-   ```bash
-   docker-compose up --build
-   ```
-   The API will be available at `http://127.0.0.1:8000` and Redis starts automatically.
-   To run tests inside the container:
-   ```bash
-   docker-compose exec api pytest
-   ```
-
-4. **Run the tests** before making changes:
-   ```bash
-   pytest tests/controllers/ tests/ingest/ -v          # local
-   docker-compose exec api pytest tests/controllers/ tests/ingest/ -v   # Docker
-   ```
-5. **Make your changes**, then run tests again to confirm nothing broke
-6. **Open a Pull Request** with a clear description of what you changed and why
-
-
-**Project layout to get oriented:**
-- `graph/nodes/` — each file is one step in the LangGraph pipeline
-- `ingest/policies.py` — full ingestion pipeline (download → chunk → diff → embed)
-- `graph/nodes/retrieve_context.py` — score gate + MMR retrieval logic
-- `prompts/answer.py` — the LLM prompt (easiest place to start experimenting)
-
-> Please open an issue before starting large changes so we can discuss approach first.
-
 ---
 
 ## 📁 Documentation
