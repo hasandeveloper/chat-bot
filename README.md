@@ -29,6 +29,7 @@
 - [Key Features](#-key-features)
 - [TODO](#-todo-roadmap)
 - [Tech Stack](#-tech-stack)
+- [Documentation](#-documentation)
 - [Contributing](#-contributing)
 - [Summary](#-summary)
 
@@ -507,6 +508,16 @@ Contributions are welcome! Here's how to get started:
 - `prompts/answer.py` — the LLM prompt (easiest place to start experimenting)
 
 > Please open an issue before starting large changes so we can discuss approach first.
+
+---
+
+## 📁 Documentation
+
+| Guide | Description |
+|-------|-------------|
+| [docs/PDF_INGESTION_GUIDE.md](docs/PDF_INGESTION_GUIDE.md) | What makes a PDF ingest cleanly — structure rules, failure modes, a verification script, and a pre-upload checklist |
+
+Sample PDFs that follow the ingestion guidelines are in [`samples/`](samples/).
 
 ---
 
