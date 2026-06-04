@@ -218,6 +218,25 @@ curl -X POST "http://127.0.0.1:8000/api/ingest" \
   }'
 ```
 
+### Local development (no S3 needed)
+
+Serve the `samples/` folder with Python's built-in HTTP server — the ingest pipeline fetches from it like any URL:
+
+```bash
+# Terminal 1 — serve local PDFs
+python -m http.server 8080
+
+# Terminal 2 — ingest a sample file
+curl -X POST "http://127.0.0.1:8000/api/ingest" \
+  -H "Content-Type: application/json" \
+  -d '{"file_name": "return_refund_policy", "s3_url": "http://localhost:8080/samples/return_refund_policy.pdf"}'
+```
+
+> **Docker users:** replace `localhost` with `host.docker.internal` so the container can reach your host machine:
+> `"s3_url": "http://host.docker.internal:8080/samples/return_refund_policy.pdf"`
+
+See [`samples/`](samples/) for 5 ready-to-use PDFs and [`docs/PDF_INGESTION_GUIDE.md`](docs/PDF_INGESTION_GUIDE.md) for guidelines on preparing your own documents.
+
 ### Check ingest status
 
 ```bash
