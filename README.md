@@ -467,7 +467,7 @@ pytest tests/controllers/ tests/ingest/ -v
 Tests use `fakeredis` (in-memory Redis), `FakeEmbeddings` (no OpenAI calls), and a temp ChromaDB — fully isolated, fast (~1s).
 
 ## 🧩 TODO (Roadmap)
-
+* [ ] Stream ingestion pipeline batch level for each chunks
 * [ ] Guardrails
 * [ ] Evaluation (RAGAS)
 
