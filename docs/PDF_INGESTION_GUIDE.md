@@ -142,12 +142,12 @@ Use them to test the ingestion pipeline locally:
 uvicorn main:app --reload
 
 # Ingest a sample (replace with your actual hosted URL or local file server)
-curl -X POST "http://127.0.0.1:8000/api/ingest" \
+curl -X POST "http://127.0.0.1:8000/api/v1/ingest" \
   -H "Content-Type: application/json" \
   -d '{"file_name": "return_refund_policy", "s3_url": "https://your-bucket.s3.amazonaws.com/return_refund_policy.pdf"}'
 
 # Check ingest status
-curl http://127.0.0.1:8000/api/ingest/status/return_refund_policy
+curl http://127.0.0.1:8000/api/v1/ingest/return_refund_policy
 ```
 
 ---

@@ -23,8 +23,9 @@
 - [Project Structure](#-project-structure)
 - [Setup Instructions](#-setup-instructions)
 - [Document Ingestion](#-6-document-ingestion-s3--chromadb)
-- [Chat API](#-7-chat-api)
-- [Health Check](#-8-health-check)
+- [API Documentation (Swagger)](#-7-api-documentation-swagger)
+- [Chat API](#-8-chat-api)
+- [Health Check](#-9-health-check)
 - [Core System Design](#-core-system-design)
 - [Key Features](#-key-features)
 - [TODO](#-todo-roadmap)
@@ -75,7 +76,7 @@ Making it suitable for real-world SaaS integrations.
 └────────────────────────┬────────────────────────────┘
                          │
                          ▼
-              FastAPI  POST /api/chat
+              FastAPI  POST /api/v1/chat
                          │
                          ▼
           ┌──────────────────────────────┐
@@ -210,7 +211,7 @@ docker-compose up --build
 ### Ingest a document
 
 ```bash
-curl -X POST "http://127.0.0.1:8000/api/ingest" \
+curl -X POST "http://127.0.0.1:8000/api/v1/ingest" \
   -H "Content-Type: application/json" \
   -d '{
     "file_name": "terms_conditions",
@@ -227,7 +228,7 @@ Serve the `samples/` folder with Python's built-in HTTP server — the ingest pi
 python -m http.server 8080
 
 # Terminal 2 — ingest a sample file
-curl -X POST "http://127.0.0.1:8000/api/ingest" \
+curl -X POST "http://127.0.0.1:8000/api/v1/ingest" \
   -H "Content-Type: application/json" \
   -d '{"file_name": "return_refund_policy", "s3_url": "http://localhost:8080/samples/return_refund_policy.pdf"}'
 ```
@@ -240,27 +241,38 @@ See [`samples/`](samples/) for 5 ready-to-use PDFs and [`docs/PDF_INGESTION_GUID
 ### Check ingest status
 
 ```bash
-curl http://127.0.0.1:8000/api/ingest/status/terms_conditions
+curl http://127.0.0.1:8000/api/v1/ingest/terms_conditions
 ```
 
 ### List all ingested documents
 
 ```bash
-curl http://127.0.0.1:8000/api/ingest/docs
+curl http://127.0.0.1:8000/api/v1/ingest/docs
 ```
 
 ### Delete a document
 
 ```bash
-curl -X DELETE http://127.0.0.1:8000/api/ingest/terms_conditions
+curl -X DELETE http://127.0.0.1:8000/api/v1/ingest/terms_conditions
 ```
 
-## 💬 7. Chat API
+## 📖 7. API Documentation (Swagger)
+
+Once the server is running, every endpoint is documented and testable directly in the browser:
+
+```
+http://127.0.0.1:8000/docs     # Swagger UI — interactive, try-it-out requests
+http://127.0.0.1:8000/redoc    # ReDoc — clean read-only reference
+```
+
+All routes are versioned under `/api/v1`.
+
+## 💬 8. Chat API
 
 ### Endpoint
 
 ```
-POST /api/chat
+POST /api/v1/chat
 ```
 
 ### Request
@@ -274,7 +286,7 @@ POST /api/chat
 ### Example
 
 ```bash
-curl -X POST "http://127.0.0.1:8000/api/chat" \
+curl -X POST "http://127.0.0.1:8000/api/v1/chat" \
   -H "Content-Type: application/json" \
   -H "X-User-ID: user_123" \
   -d '{"q":"what is return policy?"}'
@@ -282,7 +294,7 @@ curl -X POST "http://127.0.0.1:8000/api/chat" \
 
 > `X-User-ID` identifies the user session — memory is stored and loaded per user. Defaults to `anonymous` if omitted.
 
-## 🏥 8. Health Check
+## 🏥 9. Health Check
 
 ```bash
 curl http://127.0.0.1:8000/health
@@ -304,7 +316,7 @@ Redis stores:
 <div align="center">
 
 ```
-POST /api/ingest  { file_name, s3_url }
+POST /api/v1/ingest  { file_name, s3_url }
          │
          ▼
 ┌─────────────────────────────────────────────────┐

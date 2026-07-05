@@ -13,3 +13,9 @@ class ChatRequest(BaseModel):
         if len(v) > 2000:
             raise ValueError("Question too long (max 2000 characters)")
         return v
+
+
+class ChatResponse(BaseModel):
+    status: str
+    data: str
+    sources: list[str]

@@ -4,15 +4,21 @@ from fastapi import APIRouter, HTTPException
 
 from db.redis_client import redis
 from db.vector import get_vectorstore
-from schemas.ingest import IngestRequest
+from schemas.ingest import (
+    DeleteResponse,
+    DocListResponse,
+    DocStatus,
+    IngestRequest,
+    IngestResponse,
+)
 from services.ingest_service import ingest_file
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.post("/ingest")
-def ingest_controller(request: IngestRequest):
+@router.post("/ingest", response_model=IngestResponse)
+def ingest(request: IngestRequest):
     try:
         result = ingest_file(request.file_name, str(request.s3_url))
         return {"status": "success", "data": result}
@@ -21,28 +27,29 @@ def ingest_controller(request: IngestRequest):
         raise HTTPException(status_code=500, detail="Failed to ingest file")
 
 
-@router.get("/ingest/status/{doc_id}")
-def ingest_status(doc_id: str):
-    """Check the ingest status of a specific document."""
-    # Each document's ingest status is stored in a Redis hash with key "ingest_status:{doc_id}". The hash contains fields like "status", "file_name", "error_message", etc.
-    # redis.hgetall returns a dictionary of all fields in the hash. If the hash doesn't exist, it returns an empty dictionary.
+@router.get("/ingest/docs", response_model=DocListResponse)
+def list_docs(limit: int = 50, offset: int = 0):
+    """List all ingested documents and their current status."""
+    # We keep track of all ingested document IDs in a Redis set called "ingest:doc_ids". To list all documents, we fetch all doc IDs from that set, then retrieve the status hash for each doc ID.
+    doc_ids = sorted(redis.smembers("ingest:doc_ids"))
+    page = doc_ids[offset : offset + limit]
+    docs = [{"doc_id": doc_id, **redis.hgetall(f"ingest_status:{doc_id}")} for doc_id in page]
+    return {"total": len(doc_ids), "docs": docs}
+
+
+# NOTE: must stay registered after /ingest/docs above — Starlette matches
+# routes in registration order, so a dynamic {doc_id} route declared first
+# would swallow requests to /ingest/docs (treating "docs" as a doc_id).
+@router.get("/ingest/{doc_id}", response_model=DocStatus)
+def get_doc(doc_id: str):
+    """Get the ingest status of a specific document."""
     status = redis.hgetall(f"ingest_status:{doc_id}")
     if not status:
         raise HTTPException(status_code=404, detail=f"No record found for '{doc_id}'")
-    return status
+    return {"doc_id": doc_id, **status}
 
 
-@router.get("/ingest/docs")
-def list_docs():
-    """List all ingested documents and their current status."""
-    # We keep track of all ingested document IDs in a Redis set called "ingest:doc_ids". To list all documents, we fetch all doc IDs from that set, then retrieve the status hash for each doc ID.
-    # redis.smembers("ingest:doc_ids") returns a set of all document IDs. We then use a list comprehension to call redis.hgetall for each doc ID, which gives us a list of status dictionaries for all documents.
-    doc_ids = redis.smembers("ingest:doc_ids")
-    docs = [redis.hgetall(f"ingest_status:{doc_id}") for doc_id in doc_ids]
-    return {"total": len(docs), "docs": docs}
-
-
-@router.delete("/ingest/{doc_id}")
+@router.delete("/ingest/{doc_id}", response_model=DeleteResponse)
 def delete_doc(doc_id: str):
     """Delete a document from ChromaDB and all its Redis tracking keys."""
     # Check the document actually exists before attempting cleanup

@@ -51,8 +51,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(ingest_router, prefix="/api")
-app.include_router(chat_router, prefix="/api")
+app.include_router(ingest_router, prefix="/api/v1")
+app.include_router(chat_router, prefix="/api/v1")
 
 # This is a custom exception handler for validation errors. When a request fails validation, it will return a structured JSON response with details about which fields failed and why.
 @app.exception_handler(RequestValidationError)
