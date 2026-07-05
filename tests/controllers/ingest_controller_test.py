@@ -1,8 +1,8 @@
 """
 End-to-end tests for the ingest management endpoints:
-  GET  /api/ingest/status/{doc_id}
-  GET  /api/ingest/docs
-  DELETE /api/ingest/{doc_id}
+  GET  /api/v1/ingest/{doc_id}
+  GET  /api/v1/ingest/docs
+  DELETE /api/v1/ingest/{doc_id}
 
 These tests cover the controller layer only — they seed Redis/ChromaDB state
 directly and verify HTTP responses and side effects.
@@ -13,7 +13,7 @@ Fixtures: app_client, fake_redis, mock_vs — all from conftest.py.
 """
 
 
-# ── GET /api/ingest/status/{doc_id} ──────────────────────────────────────────
+# ── GET /api/v1/ingest/{doc_id} ──────────────────────────────────────────────
 
 def test_ingest_status_returns_doc_data(app_client, fake_redis):
     fake_redis.hset("ingest_status:my_doc", mapping={
@@ -23,24 +23,25 @@ def test_ingest_status_returns_doc_data(app_client, fake_redis):
         "total_chunks": "5",
     })
 
-    resp = app_client.get("/api/ingest/status/my_doc")
+    resp = app_client.get("/api/v1/ingest/my_doc")
 
     assert resp.status_code == 200
     body = resp.json()
+    assert body["doc_id"] == "my_doc"
     assert body["status"] == "done"
     assert body["file_hash"] == "abc123"
     assert body["total_chunks"] == "5"
 
 
 def test_ingest_status_not_found_returns_404(app_client):
-    resp = app_client.get("/api/ingest/status/does_not_exist")
+    resp = app_client.get("/api/v1/ingest/does_not_exist")
     assert resp.status_code == 404
 
 
-# ── GET /api/ingest/docs ──────────────────────────────────────────────────────
+# ── GET /api/v1/ingest/docs ───────────────────────────────────────────────────
 
 def test_list_docs_empty(app_client):
-    resp = app_client.get("/api/ingest/docs")
+    resp = app_client.get("/api/v1/ingest/docs")
     assert resp.status_code == 200
     body = resp.json()
     assert body["total"] == 0
@@ -52,7 +53,7 @@ def test_list_docs_returns_all_ingested(app_client, fake_redis):
     fake_redis.hset("ingest_status:doc_a", mapping={"status": "done", "file_name": "doc_a.pdf"})
     fake_redis.hset("ingest_status:doc_b", mapping={"status": "done", "file_name": "doc_b.pdf"})
 
-    resp = app_client.get("/api/ingest/docs")
+    resp = app_client.get("/api/v1/ingest/docs")
 
     assert resp.status_code == 200
     body = resp.json()
@@ -62,7 +63,7 @@ def test_list_docs_returns_all_ingested(app_client, fake_redis):
     assert "doc_b.pdf" in names
 
 
-# ── DELETE /api/ingest/{doc_id} ───────────────────────────────────────────────
+# ── DELETE /api/v1/ingest/{doc_id} ────────────────────────────────────────────
 
 def test_delete_doc_removes_redis_keys_and_chroma_chunks(app_client, fake_redis, mock_vs):
     fake_redis.hset("ingest_status:del_doc", mapping={
@@ -78,7 +79,7 @@ def test_delete_doc_removes_redis_keys_and_chroma_chunks(app_client, fake_redis,
         "metadatas": [{}, {}],
     }
 
-    resp = app_client.delete("/api/ingest/del_doc")
+    resp = app_client.delete("/api/v1/ingest/del_doc")
 
     assert resp.status_code == 200
     assert resp.json() == {"status": "deleted", "doc_id": "del_doc"}
@@ -95,12 +96,12 @@ def test_delete_doc_with_no_chroma_chunks_still_succeeds(app_client, fake_redis,
     fake_redis.hset("ingest_status:empty_doc", mapping={"status": "failed"})
     mock_vs._collection.get.return_value = {"ids": [], "metadatas": []}
 
-    resp = app_client.delete("/api/ingest/empty_doc")
+    resp = app_client.delete("/api/v1/ingest/empty_doc")
 
     assert resp.status_code == 200
     mock_vs._collection.delete.assert_not_called()
 
 
 def test_delete_doc_not_found_returns_404(app_client):
-    resp = app_client.delete("/api/ingest/ghost_doc")
+    resp = app_client.delete("/api/v1/ingest/ghost_doc")
     assert resp.status_code == 404

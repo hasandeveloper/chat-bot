@@ -1,5 +1,5 @@
 """
-End-to-end tests for POST /api/chat and the surrounding app layer
+End-to-end tests for POST /api/v1/chat and the surrounding app layer
 (health check, home, rate limiter).
 
 Fixtures: app_client, fake_redis, mock_vs, mock_llm — all from conftest.py.
@@ -36,7 +36,7 @@ def test_chat_returns_answer_and_sources(app_client, mock_vs, mock_llm):
     mock_llm.invoke.return_value = MagicMock(content="You can return within 30 days.")
 
     resp = app_client.post(
-        "/api/chat",
+        "/api/v1/chat",
         json={"q": "what is the return policy?"},
         headers={"X-User-ID": "user_1"},
     )
@@ -57,7 +57,7 @@ def test_chat_no_docs_still_returns_200(app_client, mock_vs, mock_llm):
     )
 
     resp = app_client.post(
-        "/api/chat",
+        "/api/v1/chat",
         json={"q": "what is the weather today?"},
         headers={"X-User-ID": "user_2"},
     )
@@ -74,7 +74,7 @@ def test_chat_no_vectorstore_hits_returns_empty_sources(app_client, mock_vs, moc
     mock_llm.invoke.return_value = MagicMock(content="No info.")
 
     resp = app_client.post(
-        "/api/chat",
+        "/api/v1/chat",
         json={"q": "off-topic question"},
         headers={"X-User-ID": "user_3"},
     )
@@ -89,7 +89,7 @@ def test_chat_defaults_to_anonymous_when_no_header(app_client, fake_redis, mock_
     """Missing X-User-ID header → memory stored under 'anonymous'."""
     mock_llm.invoke.return_value = MagicMock(content="Hello!")
 
-    resp = app_client.post("/api/chat", json={"q": "hi"})
+    resp = app_client.post("/api/v1/chat", json={"q": "hi"})
 
     assert resp.status_code == 200
     assert fake_redis.exists("anonymous")
@@ -100,7 +100,7 @@ def test_chat_uses_x_user_id_header(app_client, fake_redis, mock_llm):
     mock_llm.invoke.return_value = MagicMock(content="Hi user!")
 
     resp = app_client.post(
-        "/api/chat",
+        "/api/v1/chat",
         json={"q": "hello"},
         headers={"X-User-ID": "user_xyz"},
     )
@@ -113,14 +113,14 @@ def test_chat_memory_persists_between_requests(app_client, fake_redis, mock_llm)
     """Second request for the same user should find memory from the first."""
     mock_llm.invoke.return_value = MagicMock(content="First answer.")
     app_client.post(
-        "/api/chat",
+        "/api/v1/chat",
         json={"q": "first question"},
         headers={"X-User-ID": "user_mem"},
     )
 
     mock_llm.invoke.return_value = MagicMock(content="Second answer.")
     resp = app_client.post(
-        "/api/chat",
+        "/api/v1/chat",
         json={"q": "second question"},
         headers={"X-User-ID": "user_mem"},
     )
@@ -133,12 +133,12 @@ def test_different_users_have_isolated_memory(app_client, fake_redis, mock_llm):
     """Two different user IDs get separate Redis keys."""
     mock_llm.invoke.return_value = MagicMock(content="Answer A.")
     app_client.post(
-        "/api/chat", json={"q": "question A"}, headers={"X-User-ID": "alice"}
+        "/api/v1/chat", json={"q": "question A"}, headers={"X-User-ID": "alice"}
     )
 
     mock_llm.invoke.return_value = MagicMock(content="Answer B.")
     app_client.post(
-        "/api/chat", json={"q": "question B"}, headers={"X-User-ID": "bob"}
+        "/api/v1/chat", json={"q": "question B"}, headers={"X-User-ID": "bob"}
     )
 
     assert fake_redis.exists("alice")
@@ -148,7 +148,7 @@ def test_different_users_have_isolated_memory(app_client, fake_redis, mock_llm):
 # ── Request validation ────────────────────────────────────────────────────────
 
 def test_chat_empty_question_returns_422(app_client):
-    resp = app_client.post("/api/chat", json={"q": ""})
+    resp = app_client.post("/api/v1/chat", json={"q": ""})
     assert resp.status_code == 422
     body = resp.json()
     assert body["error"] == "Validation failed"
@@ -156,23 +156,23 @@ def test_chat_empty_question_returns_422(app_client):
 
 
 def test_chat_whitespace_only_question_returns_422(app_client):
-    resp = app_client.post("/api/chat", json={"q": "   "})
+    resp = app_client.post("/api/v1/chat", json={"q": "   "})
     assert resp.status_code == 422
 
 
 def test_chat_question_too_long_returns_422(app_client):
-    resp = app_client.post("/api/chat", json={"q": "x" * 2001})
+    resp = app_client.post("/api/v1/chat", json={"q": "x" * 2001})
     assert resp.status_code == 422
     assert resp.json()["error"] == "Validation failed"
 
 
 def test_chat_missing_q_field_returns_422(app_client):
-    resp = app_client.post("/api/chat", json={})
+    resp = app_client.post("/api/v1/chat", json={})
     assert resp.status_code == 422
 
 
 def test_chat_missing_body_returns_422(app_client):
-    resp = app_client.post("/api/chat")
+    resp = app_client.post("/api/v1/chat")
     assert resp.status_code == 422
 
 

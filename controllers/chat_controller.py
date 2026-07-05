@@ -2,14 +2,14 @@ import logging
 
 from fastapi import APIRouter, Header, HTTPException
 
-from schemas.chat import ChatRequest
+from schemas.chat import ChatRequest, ChatResponse
 from services.chat_service import conversation
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
 # This reads the `x-user-id` HTTP header and assigns its value to `x_user_id`, or uses `"anonymous"` as the default if the header is missing.
-@router.post("/chat")
+@router.post("/chat", response_model=ChatResponse)
 def chat_controller(
     request: ChatRequest,
     x_user_id: str = Header(default="anonymous"),
