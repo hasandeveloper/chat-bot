@@ -1,3 +1,4 @@
+import asyncio
 import time
 import logging
 
@@ -30,11 +31,8 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.max_requests = max_requests
         self.window_seconds = window_seconds
 
-    async def dispatch(self, request: Request, call_next):
-        ip = request.client.host
-        window = int(time.time()) // self.window_seconds  # current time window
-        key = f"rate_limit:{ip}:{window}"
-
+    def _increment(self, key: str) -> int:
+        """Blocking Redis calls — run off the event loop via asyncio.to_thread."""
         redis = get_redis()
         count = redis.incr(key)  # increment and get new value atomically
 
@@ -42,6 +40,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         # (avoids resetting TTL on every request, which would prevent expiry)
         if count == 1:
             redis.expire(key, self.window_seconds + 1)
+
+        return count
+
+    async def dispatch(self, request: Request, call_next):
+        ip = request.client.host
+        window = int(time.time()) // self.window_seconds  # current time window
+        key = f"rate_limit:{ip}:{window}"
+
+        count = await asyncio.to_thread(self._increment, key)
 
         if count > self.max_requests:
             logger.warning("Rate limit exceeded for IP %s (%d requests)", ip, count)
