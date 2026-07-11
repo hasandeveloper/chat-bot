@@ -480,8 +480,6 @@ Tests use `fakeredis` (in-memory Redis), `FakeEmbeddings` (no OpenAI calls), and
 
 ## 🧩 TODO (Roadmap)
 * [ ] Stream ingestion pipeline batch level for each chunks to handle millions of chunks
-* [ ] Guardrails
-* [ ] Evaluation (RAGAS)
 
 ## ⚡ Tech Stack
 
